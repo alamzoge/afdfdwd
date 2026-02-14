@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For My Princess</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Marck+Script&family=Montserrat:wght@300;600&display=swap');
+
+        :root {
+            --bg-color: #050510;
+            --moon-glow: rgba(255, 255, 230, 0.8);
+            --accent-pink: #ff758c;
+            --glass-bg: rgba(255, 255, 255, 0.1);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden; /* لمنع السكرول الخارجي */
+            background-color: var(--bg-color);
+            font-family: 'Montserrat', sans-serif;
+            touch-action: none; /* تحسين تجربة اللمس */
+        }
+
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* --- شاشة اختيار اللغة --- */
+        .lang-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 5, 16, 0.95);
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.8s ease;
+        }
+
+        .lang-btn {
+            background: transparent;
+            border: 2px solid var(--accent-pink);
+            color: white;
+            padding: 15px 40px;
+            margin: 15px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            width: 200px;
+            transition: 0.3s;
+            font-family: 'Montserrat', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .lang-btn:hover, .lang-btn:active {
+            background: var(--accent-pink);
+            box-shadow: 0 0 20px var(--accent-pink);
+        }
+
+        /* --- القمر والعناصر التفاعلية --- */
+        .moon-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            text-align: center;
+            transition: opacity 1s ease;
+        }
+
+        .moon {
+            width: 25vw; /* حجم نسبي للشاشات */
+            height: 25vw;
+            max-width: 120px;
+            max-height: 120px;
+            min-width: 80px;
+            min-height: 80px;
+            background: radial-gradient(circle at 30% 30%, #fff, #f5f5dc, #ccc);
+            border-radius: 50%;
+            box-shadow: 0 0 60px 20px var(--moon-glow);
+            cursor: pointer;
+            margin: 0 auto 20px;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .instruction {
+            color: rgba(255, 255, 255, 0.8);
+            font-family: 'Marck Script', cursive;
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px rgba(255,255,255,0.5);
+            pointer-events: none;
+            margin-top: 15px;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        /* --- بطاقة الرسالة والقصيدة --- */
+        .message-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.5s ease;
+        }
+
+        .message-modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .card {
+            background: rgba(20, 20, 30, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            height: 70vh; /* ارتفاع ثابت لتمكين السكرول */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            box-shadow: 0 0 30px rgba(255, 117, 140, 0.2);
+            transform: scale(0.9);
+            transition: transform 0.5s;
+        }
+
+        .message-modal.active .card {
+            transform: scale(1);
+        }
+
+        .card h1 {
+            font-family: 'Marck Script', cursive;
+            font-size: 2.5rem;
+            color: var(--accent-pink);
+            margin: 10px 0 20px 0;
+            flex-shrink: 0;
+        }
+
+        /* منطقة النص القابلة للتمرير */
+        .scroll-area {
+            flex-grow: 1;
+            width: 100%;
+            overflow-y: auto;
+            padding-right: 10px;
+            text-align: center;
+            /* Scrollbar styling for sleek look */
+            scrollbar-width: thin;
+            scrollbar-color: var(--accent-pink) transparent;
+        }
+
+        .scroll-area::-webkit-scrollbar {
+            width: 5px;
+        }
+        .scroll-area::-webkit-scrollbar-thumb {
+            background-color: var(--accent-pink);
+            border-radius: 10px;
+        }
+
+        .typewriter-text {
+            color: #eee;
+            font-size: 1.1rem;
+            line-height: 1.8;
+            font-family: 'Montserrat', sans-serif;
+            white-space: pre-wrap; /* يحترم المسافات والأسطر */
+            padding-bottom: 50px; /* مساحة في الأسفل للقراءة المريحة */
+        }
+
+        .heart-icon {
+            color: var(--accent-pink);
+            font-size: 2rem;
+            margin-top: 20px;
+            animation: beat 1s infinite;
+        }
+
+        @keyframes beat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .warp-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: white; z-index: 150; opacity: 0; pointer-events: none;
+            transition: opacity 0.5s;
+        }
+
+        /* Media Query للهواتف الصغيرة جداً */
+        @media (max-width: 380px) {
+            .card h1 { font-size: 2rem; }
+            .typewriter-text { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="lang-overlay" id="lang-screen">
+        <h2 style="color:white; margin-bottom:30px; font-weight:300;">Choose Your Language</h2>
+        <button class="lang-btn" onclick="selectLang('ru')">Русский</button>
+        <button class="lang-btn" onclick="selectLang('en')">English</button>
+    </div>
+
+    <canvas id="starfield"></canvas>
+
+    <div class="moon-container" id="moon-section">
+        <div class="moon" onclick="startJourney()"></div>
+        <div class="instruction" id="click-instruction">Click the Moon</div>
+    </div>
+
+    <div class="warp-overlay" id="flash"></div>
+
+    <div class="message-modal" id="modal">
+        <div class="card">
+            <h1 id="card-title">My Princess</h1>
+            <div class="scroll-area" id="scroll-container">
+                <div class="typewriter-text" id="typewriter-target"></div>
+                <div class="heart-icon">❤</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. إعدادات النصوص واللغة ---
+        let currentLang = 'en';
+
+        const content = {
+            en: {
+                instruction: "Touch the Moon",
+                title: "My Beloved Princess",
+                poem: [
+                    "To the one who holds my universe together,",
+                    "",
+                    "Before I met you, the stars were just lights in the sky,",
+                    "Distant, cold, and without meaning.",
+                    "But then you walked into my life,",
+                    "And suddenly, every star aligned to point to you.",
+                    "",
+                    "Your smile is the sunrise that ends my darkest nights.",
+                    "Your voice is the melody my heart beats to.",
+                    "In a world of chaos, you are my peace.",
+                    "In a world of noise, you are my clarity.",
+                    "",
+                    "I look at you and I see my future,",
+                    "I see a love that is kind, patient, and true.",
+                    "Every day with you is a gift I don't deserve,",
+                    "But a gift I will cherish for eternity.",
+                    "",
+                    "No matter how much time passes,",
+                    "Or how far we might be,",
+                    "My heart is tied to yours,",
+                    "An invisible thread that can never be broken.",
+                    "",
+                    "I love you more than words can say,",
+                    "More than code can compile,",
+                    "More than the universe can hold.",
+                    "",
+                    "Forever yours."
+                ]
+            },
+            ru: {
+                instruction: "Нажми на Луну",
+                title: "Моя Принцесса",
+                poem: [
+                    "Той, что держит мою вселенную...",
+                    "",
+                    "До встречи с тобой звезды были лишь огнями,",
+                    "Холодными, далекими, без смысла и тепла.",
+                    "Но ты вошла в мой мир, и все переменилось,",
+                    "И каждая звезда теперь поет лишь про тебя.",
+                    "",
+                    "Твоя улыбка — солнце, что тьму мою пронзает,",
+                    "Твой голос — музыка, что в сердце бьет ключом.",
+                    "В хаосе мира ты — покой, что душу согревает,",
+                    "Ты — ясность мысли, ты — мой самый сладкий сон.",
+                    "",
+                    "Смотрю в твои глаза и вижу бесконечность,",
+                    "Любовь, что так чиста, нежна и глубока.",
+                    "День каждый с тобой — подарок безупречный,",
+                    "Что буду я хранить в душе через века.",
+                    "",
+                    "И пусть летят года, пусть время исчезает,",
+                    "Моя душа с твоей навек обручена.",
+                    "Нить невидимая нас крепко связывает,",
+                    "Любовь моя к тебе — как вечная весна.",
+                    "",
+                    "Люблю тебя сильней, чем слов на свете хватит,",
+                    "Сильнее, чем вместить способна вся земля.",
+                    "Ты — все, что мне нужно, ты — мое счастье,",
+                    "",
+                    "Навеки твой."
+                ]
+            }
+        };
+
+        function selectLang(lang) {
+            currentLang = lang;
+            document.getElementById('lang-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('lang-screen').style.display = 'none';
+            }, 800);
+            
+            // تحديث التعليمات فوراً
+            document.getElementById('click-instruction').innerText = content[lang].instruction;
+            document.getElementById('card-title').innerText = content[lang].title;
+        }
+
+        // --- 2. إعدادات الـ Canvas والنجوم (حرية الحركة) ---
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        let stars = [];
+        let warpSpeed = false;
+        
+        // متغيرات تتبع الماوس/اللمس
+        let mouseX = 0;
+        let mouseY = 0;
+        let targetSpeed = 2; // السرعة الأساسية
+
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // تتبع الحركة (Parallax Effect)
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX - width / 2) * 0.5; // حساسية الحركة
+            mouseY = (e.clientY - height / 2) * 0.5;
+        });
+
+        // دعم اللمس للهواتف
+        document.addEventListener('touchmove', (e) => {
+            if(e.touches.length > 0) {
+                mouseX = (e.touches[0].clientX - width / 2) * 1.5; // حساسية أعلى للموبايل
+                mouseY = (e.touches[0].clientY - height / 2) * 1.5;
+            }
+        });
+
+        class Star {
+            constructor() {
+                this.reset(true);
+            }
+
+            reset(initial = false) {
+                this.x = (Math.random() * width) - (width / 2);
+                this.y = (Math.random() * height) - (height / 2);
+                this.z = initial ? Math.random() * width : width;
+                this.pz = this.z; // Previous Z position
+            }
+
+            update() {
+                // السرعة تعتمد على حالة الـ Warp
+                let speed = warpSpeed ? 40 : targetSpeed;
+                this.z -= speed;
+
+                if (this.z < 1) {
+                    this.reset();
+                    // إذا كنا في حالة Warp، نعيد النجم بعيداً جداً
+                    if(warpSpeed) {
+                        this.z = width;
+                        this.pz = width;
+                    }
+                }
+            }
+
+            draw() {
+                // حساب الموقع بناءً على حركة الماوس (Parallax)
+                // نضيف mouseX/mouseY لتغيير زاوية الرؤية
+                let offsetX = this.x - (mouseX * (width/this.z)); 
+                let offsetY = this.y - (mouseY * (width/this.z));
+
+                let sx = (offsetX / this.z) * width + (width / 2);
+                let sy = (offsetY / this.z) * height + (height / 2);
+
+                let r = (1 - this.z / width) * (warpSpeed ? 3 : 2.5); // حجم النجم
+
+                // حساب الذيل (Tail) عند السرعة العالية
+                let px = (offsetX / (this.z + (warpSpeed ? 100 : 0))) * width + (width / 2);
+                let py = (offsetY / (this.z + (warpSpeed ? 100 : 0))) * height + (height / 2);
+
+                if (sx < 0 || sx > width || sy < 0 || sy > height) return;
+
+                ctx.beginPath();
+                
+                if (warpSpeed) {
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${1 - this.z/width})`;
+                    ctx.lineWidth = r;
+                    ctx.moveTo(px, py); // Start from previous position logic
+                    ctx.lineTo(sx, sy);
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = "white";
+                    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // إنشاء النجوم
+        for (let i = 0; i < 600; i++) {
+            stars.push(new Star());
+        }
+
+        function animate() {
+            // مسح الشاشة مع تأثير "الذيل" الخفيف عند الحركة السريعة
+            ctx.fillStyle = warpSpeed ? 'rgba(5, 5, 16, 0.2)' : '#050510';
+            ctx.fillRect(0, 0, width, height);
+
+            stars.forEach(star => {
+                star.update();
+                star.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // --- 3. منطق التفاعل وكتابة النص ---
+        function startJourney() {
+            const moonSec = document.getElementById('moon-section');
+            moonSec.style.opacity = '0';
+            setTimeout(() => moonSec.style.display = 'none', 1000);
+
+            warpSpeed = true;
+
+            setTimeout(() => {
+                // الفلاش الأبيض
+                const flash = document.getElementById('flash');
+                flash.style.opacity = '1';
+
+                setTimeout(() => {
+                    flash.style.opacity = '0';
+                    flash.style.display = 'none';
+                    
+                    warpSpeed = false;
+                    targetSpeed = 0.5; // إبطاء النجوم جداً للقراءة
+                    
+                    const modal = document.getElementById('modal');
+                    modal.classList.add('active');
+
+                    // بدء الكتابة
+                    typeWriter(content[currentLang].poem);
+                }, 800);
+            }, 2000);
+        }
+
+        function typeWriter(lines, lineIndex = 0) {
+            const container = document.getElementById('typewriter-target');
+            const scrollArea = document.getElementById('scroll-container');
+            
+            if (lineIndex < lines.length) {
+                const p = document.createElement('div');
+                p.style.minHeight = '1.5em'; // حفظ مساحة للأسطر الفارغة
+                container.appendChild(p);
+                
+                let text = lines[lineIndex];
+                let charIndex = 0;
+
+                function typeChar() {
+                    if (charIndex < text.length) {
+                        p.textContent += text.charAt(charIndex);
+                        charIndex++;
+                        
+                        // التمرير التلقائي للأسفل
+                        scrollArea.scrollTop = scrollArea.scrollHeight;
+                        
+                        setTimeout(typeChar, 30); // سرعة الكتابة
+                    } else {
+                        setTimeout(() => typeWriter(lines, lineIndex + 1), 200);
+                    }
+                }
+                typeChar();
+            }
+        }
+    </script>
+</body>
+</html>
